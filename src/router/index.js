@@ -26,6 +26,9 @@ export const routes = [
     component: () => import("../layouts/layout-admin.vue"),
     meta: {
       menu: true,
+      // ⚠ 暂时全站免登录（2026-11-21）：正是利用上面点的名——父路由 meta 会合并进
+      // 所有子路由，全部页面跳过登录拦截。恢复默认登录拦截时删除本行即可。
+      authDisable: true,
     },
     children: [
       {
