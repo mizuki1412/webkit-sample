@@ -39,3 +39,25 @@ describe("路由约定：入签页面组件名 = 路由名（keep-alive include 
     expect(componentName(file)).toBe(name)
   })
 })
+
+// 示例项目默认未接后端：布局父路由以 authDisable 全站免登录（vue-router 4+ 子路由继承父 meta）。
+// 接真实 go-frame 后端时必须删除该声明恢复登录拦截——登录拦截同时承载会话水合：token 只存内存，
+// 刷新后靠 checkUserLogin 用 cookie 回填，跳过拦截的页面写请求会被服务端 CsrfGuard 拒绝。
+// 接后端后请反转本用例：断言父路由不含 authDisable。
+function stripComments(src) {
+  return src.replace(/\/\/[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "")
+}
+
+describe("路由约定：布局父路由默认 authDisable（示例免登录）", () => {
+  const parentSegs = segments.filter(seg => seg.includes("children:"))
+
+  it("解析到布局父路由（解析失败会静默漏检，先自证）", () => {
+    expect(parentSegs.length).toBeGreaterThanOrEqual(1)
+  })
+
+  it("父路由 meta 含 authDisable（接后端后移除并反转本用例）", () => {
+    for (const seg of parentSegs) {
+      expect(stripComments(seg), "父路由缺 authDisable 时示例页需要登录才能浏览").toMatch(/\bauthDisable\s*:/)
+    }
+  })
+})

@@ -20,14 +20,15 @@ export const routes = [
     name: RouteName.index,
     redirect: {name: "page1"},
     // 本仓库封装的布局：文本侧栏 + 标签页（keep-alive）
-    // 注意勿配 authDisable：vue-router 4+ 父路由 meta 合并进子路由，
-    // 挂在布局路由上会让全部子页面跳过登录拦截（web-frame AGENTS 点名问题）。
-    // 免登录页面只在叶子路由单独声明（见 /login-joke）。
+    // 示例项目默认未接后端：布局父路由声明 authDisable，全站免登录可直接浏览 demo
+    // （vue-router 4+ 父路由 meta 合并进子路由，一处声明即全部生效）。
+    // ⚠ 接真实 go-frame 后端时删除本行恢复登录拦截：登录拦截同时承载会话水合——
+    // token 只存内存（不落 Web Storage），刷新后靠 checkUserLogin 用 HttpOnly cookie
+    // 请求 GET /user/info 回填；跳过拦截的页面刷新后没有内存 token，写请求会因缺
+    // Authorization 头被服务端 CsrfGuard 拒绝。免登录页也可只在叶子单独声明（见 /login-joke）。
     component: () => import("../layouts/layout-admin.vue"),
     meta: {
       menu: true,
-      // ⚠ 暂时全站免登录（2026-11-21）：正是利用上面点的名——父路由 meta 会合并进
-      // 所有子路由，全部页面跳过登录拦截。恢复默认登录拦截时删除本行即可。
       authDisable: true,
     },
     children: [

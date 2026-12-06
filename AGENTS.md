@@ -28,7 +28,7 @@ Vite 8 (not v5), config at `vite.config.mjs`; vitest config at `vitest.config.mj
 
 - **Entry**: `src/main.js` → `setupWebkit(app, {env, backend: goFrameBackend, routes})`（web-frame 标准装配入口）
 - **App shell**: `src/App.vue` — wraps `<router-view>` in antdv's `a-config-provider` + `a-app`（中文 locale 在此设置）
-- **Router**: `src/router/index.js` 定义路由表，布局组件取 `src/layouts/layout-admin.vue`（独立实现：品牌卡侧栏 + 顶栏标签页；消费 web-frame 的 storePageMenu 与 user-center）。demo 页面需 go-frame 登录后访问——布局路由不配 `authDisable`（vue-router 父路由 meta 会被子路由继承，挂了就全部页面免登录；免登录页只在叶子单独声明，如 login-joke）。
+- **Router**: `src/router/index.js` 定义路由表，布局组件取 `src/layouts/layout-admin.vue`（独立实现：品牌卡侧栏 + 顶栏标签页；消费 web-frame 的 storePageMenu 与 user-center）。**示例项目默认未接后端：布局父路由声明 `authDisable` 全站免登录**（vue-router 父路由 meta 会被子路由继承，一处声明全部生效；routes.test.js 固化此默认）。**接真实 go-frame 后端时删除该声明恢复登录拦截**——登录拦截同时承载会话水合：token 只存内存（不落 Web Storage），刷新后靠 `checkUserLogin` 用 HttpOnly cookie 请求 `GET /user/info` 回填，跳过拦截的页面刷新后没有内存 token，写请求会因缺 Authorization 头被服务端 CsrfGuard 拒绝。
 - **标签页保活**：`layout-admin.vue` 的标签栏对已入签页面做 keep-alive（切签不重建、关签销毁缓存）；入签页面的**组件名必须等于路由名**（文件名推断不一致的视图用 `defineOptions({ name: 路由名 })` 声明，如 table-normal.vue → `table_normal`），否则 keep-alive include 匹配不上、缓存失效。该约定由 `src/router/routes.test.js` 回归测试固化。
 - **Business api**: `src/api/`（示范见 `test.js`：实体 CRUD 五件套 + 每端点具名函数 + 契约注释；查询 GET+`showMsg:false`，写操作默认 showMsg，数组参数显式 JSON），页面不裸发 axios
 - **Views**: admin 视图 `src/views/`，移动端视图 `src/views-app/`（Vant；模板预留，未接路由）
@@ -45,12 +45,22 @@ Vite 8 (not v5), config at `vite.config.mjs`; vitest config at `vitest.config.mj
 - 响应信封/401/403 语义、登出顺序、parsePage 分页、payloadCryptoEnable 报文加密、权限镜像同步——全部见 `web-frame/backend/go-frame/AGENTS.md`。
 - 本模板默认未开启报文加密；需要时在 `src/main.js` 调 `payloadCryptoEnable()`（自 `/web-frame/backend/go-frame` 引入）。
 
+## 安全与会话（web-frame 2026-12-06 漏洞修复后）
+
+> 示例项目默认未接后端、全站免登录（布局父路由 `authDisable`）；**本节契约在接真实 go-frame 后端时生效**，届时删除父路由的 `authDisable` 并反转 routes.test.js 中对应用例。
+
+- **会话凭证只存内存**：`storeUserInfo.token` 不写 localStorage/sessionStorage（旧版本遗留键由 `initToken` 清理）；刷新后 `checkUserLogin` 用 HttpOnly cookie 请求 `GET /user/info` 回填 user/token。
+- **写请求必须带请求头令牌**：服务端 `middleware.CsrfGuard` 对只带 cookie 的 POST/PUT/DELETE 返回 401（防 CSRF）。业务代码一律走 `request()`/`upload()`（自动带 Authorization），不要裸 `fetch` 或原生表单提交写请求；浏览器直开的 GET 下载地址不受影响。
+- **状态变更一律 POST**（删除/更新/流转），GET 只做查询——GET 会被预取/缓存/日志采集误触发。
+- **不要在路由守卫完成前发写请求**：刷新后首次进入受保护路由时内存里还没有 token，等 `checkUserLogin` 完成后再发。
+- 服务端配套（go-frame）：`main.go` 在权限守卫前挂 `middleware.CsrfGuard`（登录/登出/验证码四个精确路径豁免）；会话 cookie 为 HttpOnly + SameSite=Lax（TLS 下 Secure）；请求体默认不落日志（`rest.logRequestBody: false`）。
+
 ## Sample 专属约定
 
 - `src/after.css`：tailwind 之上的覆盖样式（含基础 UI 参数的 `:root` 覆盖位，见文件头注释），在 `src/main.js` 于 tailwind 之后引入——顺序保证覆盖生效。
-- 富文本为 Quill（web-frame `kit-rich-text.vue`）；`vite-plugin-svg-icons` 扫 `src/assets/icons/`，图标组件用 `<KitIcon>`（web-frame/assets/icons/common 有公共 svg，用时复制过来）。
-- 重库（quill/echarts）在用到它的页面局部 import，避免整库进首屏主包——Bundle 纪律详见 web-frame/AGENTS.md。
-- Tests: vitest（`src/**/*.test.js`；现有 `src/router/routes.test.js` 固化 keep-alive 约定；框架测试随 web-frame 仓库）；lint: oxlint（`.oxlintrc.json`）；无 typecheck — Prettier (`semi: false`)。
+- 富文本为 Tiptap（web-frame `kit-rich-text.vue`，v3；工具栏为 antdv 图标按钮，图片按钮/粘贴/拖拽统一走后端上传）；`vite-plugin-svg-icons` 扫 `src/assets/icons/`，图标组件用 `<KitIcon>`（web-frame/assets/icons/common 有公共 svg，用时复制过来）。
+- 重库（tiptap/echarts）在用到它的页面局部 import，避免整库进首屏主包——Bundle 纪律详见 web-frame/AGENTS.md。
+- Tests: vitest（`src/**/*.test.js`；现有 `src/router/routes.test.js` 固化 keep-alive 组件名约定与「布局父路由不得声明 authDisable」安全约定；框架测试随 web-frame 仓库）；lint: oxlint（`.oxlintrc.json`）；无 typecheck — Prettier (`semi: false`)。
 
 ## 页面工程经验沉淀（2026-11-18）
 

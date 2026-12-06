@@ -6,6 +6,12 @@ import {request, upload} from "/web-frame/request"
 //   3. request 返回 axios response，信封在 `.data`：const ret = (await apiX()).data 再读 ret.data/ret.total；
 //   4. ⚠️ 数组参数：go-frame 适配器已配置 arrayFormat:"repeat"（重复键可被 []string 绑定），
 //      复杂结构/保险起见仍可显式 JSON——{headers: {"Content-Type": "application/json"}}。
+//   5. ⚠️ 写请求（POST/PUT/DELETE）一律走 request()/upload()：请求层自动把内存会话 token
+//      放进 Authorization 头；服务端 CsrfGuard 对只带 cookie 的写请求返回 401——不要裸
+//      fetch 或原生表单提交写请求（浏览器直开的 GET 下载地址不受影响）。
+//   6. 状态变更一律 POST（如 del），GET 只用于查询：GET 会被预取/缓存/日志采集误触发。
+//      接后端后会话 token 只存内存不落 Web Storage，刷新后由路由守卫用 HttpOnly cookie 调
+//      GET /user/info 回填；不要在守卫完成前自行发写请求（此时内存里还没有 token）。
 
 // ---------- 实体 CRUD 五件套（按实体名套用，避免每个实体复制一遍） ----------
 
