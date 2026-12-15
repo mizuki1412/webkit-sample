@@ -8,14 +8,15 @@
         if (!!window.ActiveXObject || "ActiveXObject" in window) {
             alert("当前浏览器不支持，请使用360浏览器极速模式或谷歌浏览器等现代浏览器");
         }
+        // 兼容老库（jsencrypt 等）的 global 引用
         window.global = window;
     </script>
     <title>Vite App</title>
 </head>
 
 <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.js"></script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
 </body>
 
 </html>

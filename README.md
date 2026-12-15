@@ -1,134 +1,94 @@
 # webkit-sample
 
-The sample usage for Vue3+Vite+TailwindCSS project.
+go-frame 后端配套的前端工程模板（React 19 + TypeScript + Vite 8 + Tailwind 4 + antd v6），框架层 web-frame 以内嵌独立仓库方式放在 `web-frame/`。
 
-App部分采用uniapp，参考uniapp-sample.
-
-`npm i --force`
+```bash
+git clone <web-frame-repo> web-frame   # 框架仓库（父仓库已 .gitignore）
+npm i
+npm run dev
+```
 
 依赖说明：
-- fast-glob 是 vite-plugin-svg-icons需要的
+- `fast-glob` 是 `vite-plugin-svg-icons` 需要的
+- `crypto-js` / `jsencrypt` 仅在报文加密开启后运行时使用，但适配器的动态 import 在构建期被静态解析，必须安装
+- tiptap 各包版本须一致（peer 精确匹配）
 
 # 环境变量说明
 
-`.env`文件是公共环境变量，`.env.dev`开发环境，`.env.pro`生产环境。（自定义环境可以在vite build --mode指定）
+`.env` 文件是公共环境变量，`.env.dev` 开发环境，`.env.pro` 生产环境。（自定义环境可以在 `vite build --mode` 指定）
 
-- VITE_ROUTE_BASE_URL: 用于router的前缀。
-- VITE_ROUTE_MODE: 路由模式设置（history/hash）
-- VITE_ASSETS_BASE_URL: 静态资源引入的前缀，同vite的base。
-- VITE_OSS_PREFIX: 使用oss的文件存储和获取时的前缀地址。
-- VITE_REQUEST_BASE_URL: 默认的后端api前缀
-- VITE_APP_NAME: 
-- VITE_TITLE: 标题
-- VITE_TITLE_APP
-- VITE_TITLE_SIMPLE: 用于后台菜单顶部缩进时的标题
+- `VITE_ROUTE_BASE_URL`: router 的前缀。
+- `VITE_ROUTE_MODE`: 路由模式（history/hash）。
+- `VITE_ASSETS_BASE_URL`: 静态资源前缀，同 vite 的 base。
+- `VITE_OSS_PREFIX`: 文件存储/获取的前缀地址。
+- `VITE_REQUEST_BASE_URL`: 后端 api 前缀。
+- `VITE_APP_NAME`: 应用名（旧版 localStorage token 清理键前缀）。
+- `VITE_TITLE` / `VITE_TITLE_APP` / `VITE_TITLE_SIMPLE`: 页面/移动端/折叠侧栏标题。
+- `VITE_AUTH_DISABLE`: `true` 时全站免登录（示例项目只在 `.env.dev` 开启；接真实后端时删除）。
+- `VITE_PROXY_TARGET`: dev 代理目标覆盖（后端配了 `rest.base` 时用）。
 
 # 模块
 
 ## request
 
-- 默认设置了request请求的前缀
-- RequestConfig.errShowFunc 重载函数，错误信息展示
-- RequestConfig.errDataHandleFunc 重载函数，错误信息拦截处理
-- RequestConfig.defaultContentType 默认请求的body content type，控制是form还是json
-- RequestConfig.defaultCode: 默认的api响应码
+- 默认设置请求前缀；`request/upload/download/genGetUrl/qsSerialize`
+- `RequestConfig.errShowFunc` 重载函数，错误信息展示（React 装配壳注入 antd message）
+- `RequestConfig.errDataHandleFunc` 重载函数，错误拦截（401 跳登录、解密失败接管）
+- `RequestConfig.defaultContentType` 默认 body content type（form/json）
+- `RequestConfig.defaultKeyCode/defaultKeyMsg/defaultKeyData` 响应信封协议键
 
 ## router
 
-### interceptor
+- `createWebkitRouter`: react-router 工厂（history/hash）+ 守卫 loader + 菜单构建
+- `resolveRouteGuard`: 登录/权限判定（适配器注入 `RouteInterceptorConfig.checkUserLogin`）
+- `useRouteInfo/useNavigateByName`: 布局取当前路由、按 name 跳转
+- `RouteMetaKey/RouteName`: meta 约定（`menu/menuTitle/menuIcon/menuBelong/menuEx/authFunc/authDisable/parentName`）
 
-- routeBaseBefore: 路由前的拦截
-- routeBaseAfter: 路由后的拦截
-- RouteInterceptorConfig.checkUserLogin: 校验用户登录
+菜单与路由绑定；二级菜单所属的一级菜单也存在于路由表中，只是没有 element（纯分组）。
 
-### menu
+## store（zustand vanilla）
 
-将一组route指定为menu信息，menu是专用于后台管理界面的菜单。
-
-#### 一级二级菜单
-
-因为menu结构信息是和router信息绑定的，所以二级菜单所属的一级菜单也会存在于router中，只是这个route没有component
-
-#### router meta 自定义字段
-
-定义于RouteMetaKey：
-
-- authFunc：访问权限判断函数，return bool。***在路由拦截时执行***
-- authDisable： 禁用登录拦截。***在路由拦截时执行***
-- menu：bool，只用于主路由的meta，表示此主路由将用于menu数据（注：以下的key都是作用于主路由内的子路由）。***menu相关***
-- menuIcon：图标name，应用于KitIcon组件。***menu相关***
-- menuTitle：string，在main.vue中使用。***menu相关***
-- menuBelong：string，一级菜单的name，用于标识此为二级菜单。***menu相关***
-- menuEx：bool, 表改路由信息不纳入menu。***menu相关***
-
-## store
-
-- configKit: 对env配置的装载和处理
-- currentRoute: 当前路由信息
-- errorMsgChannel: 当前错误信息
-- globalMessage: 全局信息（原想用在全局信息提醒）
-- userInfo: 用户信息
+- `configKit`: env 配置装载
+- `storeCurrentRoute`: 当前路由（非渲染逻辑消费）
+- `storeErrMsg`: 错误通道（submitId 绑定到 KitErrChannel）
+- `storeUserInfo`: 用户信息（token 只存内存）
+- `getBackend/setBackend`: 适配器注册表
 
 ## service
 
-### echarts-helper
-
-对echarts option的一些封装
-
-### loading
-
-应用antdv的v-loading，对请求转圈的封装。
-
-### search
-
-对搜索框的数据逻辑封装。
+- `useLoading`: 异步执行 + loading 状态
+- `useSearch`: 多关键词/拼音本地搜索（防抖）
+- `useConfirm`: 命令式确认框（antd App.useApp().modal）
+- `echarts-helper`: echarts option 封装
 
 ## components
 
 ### KitIcon
 
-用了 vite-plugin-svg-icons，雪碧图技术，方便通过一个组件统一导入svg，同时可以动态的通过变更参数来变化图标。
+`vite-plugin-svg-icons` 雪碧图，通过 `<KitIcon name="..."/>` 使用；图标目录 `src/assets/icons`。
 
-[vite-svg-loader](https://github.com/jpkleemans/vite-svg-loader): 这个是每个svg单独导入，有些场景不太灵活。
+### KitModal
 
-- lib/plugin/vite-add-icon, vite接入组件，默认图标目录：src/assets/icons
-- kit-icon.js 注册雪碧图
+可拖拽 Modal（`modalRender`）+ 毛玻璃遮罩 + 错误通道；`confirm` 返回 false 阻止关闭。
 
-### KitRollTitle
+### KitPaginationPage
 
-滚动标题
+客户端/服务端分页双模式；服务端通过 ref 暴露 `refresh()`，末页删空自动回退。
 
-## KitRichText
+### KitRichText
 
-基于tinymce6
+Tiptap v3 富文本（无头编辑器 + antd 工具栏），图片走后端上传。
 
-汉化包需要下载后放在public/tinymce中。
-[汉化包下载](https://www.tiny.cloud/get-tiny/language-packages/)
+### KitEchart
 
-[配置文档](https://www.tiny.cloud/docs/tinymce/6/)
-
-[配置文档-plugins](https://www.tiny.cloud/docs/tinymce/latest/plugins/)
-
-[配置文档-toolbar列表](https://www.tiny.cloud/docs/tinymce/latest/available-toolbar-buttons/)
+ECharts 容器（替代 vue-echarts），window resize 自适应。
 
 # 其他说明
 
-- lib/assets/icons 只是为了公用的svg，使用时需要复制到src中
-
-## 关于UI框架的定制化
-
-可以在index.css中的设置css变量来定制化控制。
+- `web-frame/assets/icons` 是公共 svg，使用时复制到 `src/assets/icons`。
+- 页面视觉用 Tailwind 语义 token（`@theme` 由 web-frame 提供）；项目覆盖只写 `src/after.css` 的 `:root`。
+- 全局布局样式在 `src/layouts/layout-admin.css`。
 
 # 工具库
 
-- [vueuse](https://vueuse.org/)
-- [lodash](https://www.lodashjs.com/)
-
-# TODO
-
-## TODO List
-
-- [ ] daisyui 有问题 更新 https://v5.daisyui.com/docs/v5-beta/
-- tailwindcss4 改默认的layer方式加载。
-- [ ] TinyMCE license
-
+- react-router 7 / zustand 5 / antd 6 / tiptap 3 / echarts 6
