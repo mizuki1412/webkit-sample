@@ -31,7 +31,7 @@ Vite 8（非 v5），config at `vite.config.ts`；vitest config at `vitest.confi
 - **App shell**: `WebkitApp`（web-frame/index.tsx）— ConfigProvider(zh_CN) + antd `App` + `RouterProvider`；`AntdBridge` 把 message 注入请求层。
 - **Router**: `src/router/index.tsx` 定义 `WebkitRoute[]`，布局组件取 `src/layouts/layout-admin.tsx`（独立实现：品牌卡侧栏 + 顶栏标签页；消费 web-frame 的菜单 store、KeepAliveOutlet、user-center）。页面用 `React.lazy` 按路由分包。
 - **鉴权默认值**：示例项目默认未接后端，**dev 全站免登录由 `.env.dev` 的 `VITE_AUTH_DISABLE=true` 控制**（不再用布局父路由 meta 传染；`routes.test.ts` 固化"父路由不得声明 authDisable"）。接真实 go-frame 后端时删除该环境变量恢复登录拦截——登录拦截同时承载会话水合：token 只存内存（不落 Web Storage），刷新后靠 `checkUserLogin` 用 HttpOnly cookie 请求 `GET /user/info` 回填，跳过拦截的页面刷新后没有内存 token，写请求会因缺 Authorization 头被服务端 CsrfGuard 拒绝。
-- **标签页保活**：`layout-admin.tsx` 用 `useLayoutTabs` 管理入签/关签，`<KeepAliveOutlet activeName aliveNames>` 按**路由 name** 缓存页面（切签不重建、关签卸载）。布局的当前路由取自 `useRouteInfo()`（`useMatches()`，与 outlet 同帧），**不要**用 `storeCurrentRoute` 做同帧判断（router.subscribe 更新早于 RouterProvider 传播）。
+- **标签页保活**：`layout-admin.tsx` 用 `useLayoutTabs` 管理入签/关签，`<KeepAliveOutlet activeName aliveNames>` 按**路由 name** 缓存页面（切签不重建、关签卸载）。布局的当前路由取自 `useRouteInfo()`（`useMatches()`，与 outlet 同帧）。
 - **Business api**: `src/api/`（示范见 `test.ts`：实体 CRUD 五件套 + 每端点具名函数 + TypeScript 类型；查询 GET+`showMsg:false`，写操作默认 showMsg，数组参数显式 JSON），页面不裸发 axios。
 - **Views**: admin 视图 `src/views/`（TSX）；`views-app/`（Vant 移动端模板）已随 Vue 版删除，需要时按 antd-mobile 新建。
 

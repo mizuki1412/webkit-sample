@@ -49,7 +49,6 @@ npm run dev
 ## store（zustand vanilla）
 
 - `configKit`: env 配置装载
-- `storeCurrentRoute`: 当前路由（非渲染逻辑消费）
 - `storeErrMsg`: 错误通道（submitId 绑定到 KitErrChannel）
 - `storeUserInfo`: 用户信息（token 只存内存）
 - `getBackend/setBackend`: 适配器注册表
