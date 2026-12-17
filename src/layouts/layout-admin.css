@@ -1,3 +1,19 @@
+/* antd Layout 组件默认 token（--ant-layout-sider-bg/header-bg）是深藏青 #001529，
+   本工程走明亮色：侧栏覆盖为容器白、顶栏底为页面灰。品牌卡/标签卡自带白底投影，
+   需要侧栏自身为白底才能凸显卡片观感。 */
+#home_page .ant-layout-sider {
+  background: #fff;
+}
+
+#home_page .ant-layout-header {
+  background: #f5f5f5;
+}
+
+/* Menu 内嵌在浅色侧栏：去掉 antd 默认右分隔线 */
+#home_page .ant-menu {
+  border-inline-end: none !important;
+}
+
 /* 品牌卡：标题 + 折叠钮同方块，白底轻投影、无边框 */
 .sider-brand {
   box-sizing: border-box;

@@ -22,7 +22,8 @@ describe("路由约定（React 版）", () => {
 
   it("路由 name 唯一（keep-alive 缓存 key 依赖 name）", () => {
     const names = all.map((x) => x.route.name).filter(Boolean) as string[]
-    expect(names.length).toBeGreaterThanOrEqual(8)
+    // 示例页合并后：login/login-joke/index/samples/rich-text/hero 共 6 个
+    expect(names.length).toBeGreaterThanOrEqual(6)
     expect(new Set(names).size).toBe(names.length)
   })
 
