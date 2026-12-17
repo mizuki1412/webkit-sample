@@ -5,7 +5,8 @@ import {RouteName, type WebkitRoute} from "@web-frame/router"
 // 页面按路由懒加载：重库（tiptap/echarts）只在进入页面时进 chunk。
 const LoginPage = lazy(() => import("@/views/login"))
 const LoginJokePage = lazy(() => import("@/views/login-joke"))
-const LayoutAdmin = lazy(() => import("@/layouts/layout-admin"))
+// 框架自带亮色标签页布局（品牌卡侧栏 + 顶栏标签页 keep-alive）
+const LayoutAdmin = lazy(() => import("@web-frame/components-layout").then((m) => ({default: m.KitLayoutAdminTabs})))
 // antd 组件示例合并页（原 5 个示例路由收敛为页内 Tabs，见 views/samples/samples.tsx）
 const SamplesPage = lazy(() => import("@/views/samples/samples"))
 const RichTextPage = lazy(() => import("@/views/rich-text/rich-text"))

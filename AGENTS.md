@@ -29,9 +29,9 @@ Vite 8（非 v5），config at `vite.config.ts`；vitest config at `vitest.confi
 
 - **Entry**: `src/main.tsx` → `setupWebkit({env, backend: goFrameBackend, routes})` + `createRoot(<WebkitApp router/>)`（web-frame 标准装配入口）。
 - **App shell**: `WebkitApp`（web-frame/index.tsx）— ConfigProvider(zh_CN) + antd `App` + `RouterProvider`；`AntdBridge` 把 message 注入请求层。
-- **Router**: `src/router/index.tsx` 定义 `WebkitRoute[]`，布局组件取 `src/layouts/layout-admin.tsx`（独立实现：品牌卡侧栏 + 顶栏标签页；消费 web-frame 的菜单 store、KeepAliveOutlet、user-center）。页面用 `React.lazy` 按路由分包。
+- **Router**: `src/router/index.tsx` 定义 `WebkitRoute[]`，布局组件取框架自带 `KitLayoutAdminTabs`（`@web-frame/components-layout`，亮色品牌卡侧栏 + 顶栏标签页，内嵌 keep-alive/user-center）。页面用 `React.lazy` 按路由分包。
 - **鉴权默认值**：示例项目默认未接后端，**dev 全站免登录由 `.env.dev` 的 `VITE_AUTH_DISABLE=true` 控制**（不再用布局父路由 meta 传染；`routes.test.ts` 固化"父路由不得声明 authDisable"）。接真实 go-frame 后端时删除该环境变量恢复登录拦截——登录拦截同时承载会话水合：token 只存内存（不落 Web Storage），刷新后靠 `checkUserLogin` 用 HttpOnly cookie 请求 `GET /user/info` 回填，跳过拦截的页面刷新后没有内存 token，写请求会因缺 Authorization 头被服务端 CsrfGuard 拒绝。
-- **标签页保活**：`layout-admin.tsx` 用 `useLayoutTabs` 管理入签/关签，`<KeepAliveOutlet activeName aliveNames>` 按**路由 name** 缓存页面（切签不重建、关签卸载）。布局的当前路由取自 `useRouteInfo()`（`useMatches()`，与 outlet 同帧）。
+- **标签页保活**：`KitLayoutAdminTabs`（web-frame）用 `useLayoutTabs` 管理入签/关签，`<KeepAliveOutlet activeName aliveNames>` 按**路由 name** 缓存页面（切签不重建、关签卸载）。布局的当前路由取自 `useRouteInfo()`（`useMatches()`，与 outlet 同帧）。
 - **Business api**: `src/api/`（示范见 `test.ts`：实体 CRUD 五件套 + 每端点具名函数 + TypeScript 类型；查询 GET+`showMsg:false`，写操作默认 showMsg，数组参数显式 JSON），页面不裸发 axios。
 - **Views**: admin 视图 `src/views/`（TSX）；`views-app/`（Vant 移动端模板）已随 Vue 版删除，需要时按 antd-mobile 新建。
 
@@ -60,7 +60,7 @@ Vite 8（非 v5），config at `vite.config.ts`；vitest config at `vitest.confi
 
 ## Sample 专属约定
 
-- `src/after.css`：tailwind 之上的覆盖样式（含基础 UI 参数的 `:root` 覆盖位，见文件头注释），在 `src/main.tsx` 于 tailwind 之后引入——顺序保证覆盖生效。全局样式只在此与 `layout-admin.css`；页面视觉用 Tailwind class。
+- `src/after.css`：tailwind 之上的覆盖样式（含基础 UI 参数的 `:root` 覆盖位，见文件头注释），在 `src/main.tsx` 于 tailwind 之后引入——顺序保证覆盖生效。全局样式在 `src/after.css` 与 `src/heroui.css`（HeroUI 接缝）；页面视觉用 Tailwind class。`_btn_success`/`_btn_warn` 已上移至 web-frame/tailwind.css。
 - 富文本为 Tiptap v3（web-frame `kit-rich-text.tsx`）；工具栏为 antd 图标按钮，图片按钮/粘贴/拖拽统一走后端上传。
 - `vite-plugin-svg-icons` 扫 `src/assets/icons/`，图标组件用 `<KitIcon>`（web-frame/assets/icons/common 有公共 svg，用时复制过来）。
 - 重库（tiptap/echarts）在用到它的页面局部 import（`@web-frame/components/kit-rich-text` / `kit-echart`），避免整库进首屏主包。
