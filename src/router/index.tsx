@@ -13,6 +13,8 @@ const TableServer = lazy(() => import("@/views/tables/table-server"))
 const InitTablePage = lazy(() => import("@/views/code_demo/init-table"))
 const PaginationPage = lazy(() => import("@/views/pagination/pagination-page"))
 const RichTextPage = lazy(() => import("@/views/rich-text/rich-text"))
+// HeroUI 辅助组件库试点页（页面级隔离，见 src/heroui.css 与 views/hero/hero.tsx 头注释）
+const HeroPage = lazy(() => import("@/views/hero/hero"))
 
 function page(Comp: LazyExoticComponent<() => ReactElement>): ReactElement {
   return (
@@ -131,6 +133,15 @@ export const routes: WebkitRoute[] = [
         element: page(RichTextPage),
         meta: {
           menuTitle: "富文本编辑",
+          menuIcon: "fee",
+        },
+      },
+      {
+        path: "/hero",
+        name: "hero",
+        element: page(HeroPage),
+        meta: {
+          menuTitle: "HeroUI组件",
           menuIcon: "fee",
         },
       },

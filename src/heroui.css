@@ -1,0 +1,153 @@
+/*
+ * HeroUI v3（@heroui/react）接入层 —— 与 web-frame antd 体系并存的隔离缝。
+ *
+ * 背景：HeroUI v3 = React Aria + Tailwind v4 组件库，全量入口 `@heroui/styles`
+ * 的 index.css 第一行就是 `@import "tailwindcss"`（含 preflight + 完整默认主题），
+ * 会破坏 web-frame/tailwind.css 的定制层序（antd reset 在 utilities 之前、无
+ * preflight），因此这里走**选择性导入**，在独立编译根内补齐 HeroUI 需要的块：
+ * 组件结构层（layer components）、主题变量层（layer theme）、base、@utility。
+ *
+ * 编译根语义（Tailwind v4）：
+ * - 本文件被 @tailwindcss/vite 当作独立编译根处理（与框架 tailwind.css 并列）；
+ * - `@import "tailwindcss/theme.css" theme(reference)` 只为主题解析提供上下文
+ *   （断点 variant sm:/md:、间距/字号刻度），theme(reference) 不产出任何
+ *   :root 变量输出，不会与框架根的 @theme 打架；
+ * - 本根不写 `@tailwind utilities`（utilities 指令是页面 utility 的产出点）：
+ *   页面 class（含 hero 页）统一由框架根扫描生成（web-frame token 单一来源），
+ *   本根只产出 HeroUI 组件 CSS（@apply 全部内联进 BEM 规则）。
+ *
+ * 冲突面与对策：
+ * 1. dark variant：web-frame 与 HeroUI 都声明 @custom-variant dark（HeroUI 的
+ *    带 prefers-color-scheme 兜底）→ 不导入 @heroui/styles/variants，dark 统一
+ *    由框架 .dark 类切换 variant 管辖；只手动声明组件 CSS 用到的
+ *    motion-reduce / motion-safe。
+ * 2. token 同名：HeroUI @theme inline 把 --color-accent/--color-danger 等桥接给
+ *    Tailwind utility（仅本根内生效）；页面 utility 侧的同名 token
+ *    （--color-danger 等）仍归框架根 @theme——两根互不覆写。HeroUI 组件的取色
+ *    由下方 :root 原始变量映射对齐 antd 色板。
+ * 3. utilities 同名：HeroUI @utility scrollbar-thin 与 web-frame 同名工具类
+ *    语义一致（thin 细滚动条），且本根不产出页面 utility，无实际冲突。
+ * 4. 弹层：HeroUI（React Aria，portal 到 body，z-index 100000）与 antd 弹层
+ *    （z-index 1000 系）不互相嵌套——页面级纪律，见 views/hero/hero.tsx。
+ * 5. 表单：antd Form.Item 不托管 HeroUI 控件，一个表单一个体系。
+ */
+@layer theme, base, components, utilities;
+
+/* 主题解析上下文（reference：只供 @apply/variant 解析，零输出） */
+@import "tailwindcss/theme.css" theme(reference);
+
+/* HeroUI 组件结构 + 主题变量 + 自定义 utility
+   （跳过全量入口里的 @import "tailwindcss" 与 tw-animate-css） */
+@import "@heroui/styles/base" layer(base);
+@import "@heroui/styles/themes/default" layer(theme);
+@import "@heroui/styles/components/index.css" layer(components);
+@import "@heroui/styles/utilities";
+
+/* HeroUI 组件 CSS @apply 依赖的自定义 variant（105 处 motion-reduce 等）。
+   语义取自 @heroui/styles/variants，省略 dark（dark 归 web-frame 管辖）。 */
+@custom-variant motion-reduce {
+    /* 显式：data-reduce-motion="true" */
+    &:is([data-reduce-motion="true"], [data-reduce-motion="true"] *) {
+        @slot;
+
+        &::before,
+        &::after {
+            @slot;
+        }
+    }
+
+    /* 兜底：系统偏好减少动效 */
+    @media (prefers-reduced-motion: reduce) {
+        &:not(:is([data-reduce-motion="true"], [data-reduce-motion="true"] *)) {
+            @slot;
+
+            &::before,
+            &::after {
+                @slot;
+            }
+        }
+    }
+}
+
+@custom-variant motion-safe {
+    &:is([data-reduce-motion="false"], [data-reduce-motion="false"] *) {
+        @slot;
+
+        &::before,
+        &::after {
+            @slot;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        &:not(:is([data-reduce-motion="false"], [data-reduce-motion="false"] *)) {
+            @slot;
+
+            &::before,
+            &::after {
+                @slot;
+            }
+        }
+    }
+}
+
+/* ==========================================================================
+   HeroUI 原始变量 → antd/web-frame 语义色映射。
+   HeroUI 组件样式全部引用自己的原始变量（--accent/--danger/--field-focus…），
+   其 @theme inline 只是把它们桥接给 Tailwind utility。这里只改原始变量层，
+   两套组件即共享同一主题色板，框架根的同名页面 token（--color-danger 等）
+   不被触碰，现有 antd 页面零漂移。
+   明暗切换：HeroUI 侧用 html 上的 data-theme="dark"（其变量文件自带暗色块），
+   antd 侧仍走 ConfigProvider 暗色算法 + .dark 类——当前工程未启用暗色。
+   ========================================================================== */
+:root,
+.light,
+[data-theme="light"] {
+    /* 品牌色：antd blue-6 */
+    --accent: #1677ff;
+    --accent-hover: #4096ff;
+    --accent-soft: rgba(22, 119, 255, 0.1);
+    --accent-soft-hover: rgba(22, 119, 255, 0.2);
+    --focus: #1677ff;
+
+    /* 状态色：antd success/warning/danger（green-6/orange-5/red-5） */
+    --success: #52c41a;
+    --success-hover: #73d13d;
+    --success-soft: rgba(82, 196, 26, 0.12);
+    --warning: #faad14;
+    --warning-hover: #ffc53d;
+    --warning-soft: rgba(250, 173, 20, 0.14);
+    --danger: #ff4d4f;
+    --danger-hover: #ff7875;
+    --danger-soft: rgba(255, 77, 79, 0.12);
+
+    /* 中性面：对齐 antd colorBgLayout/colorBgContainer/colorText 系 */
+    --background: #f5f5f5;
+    --background-secondary: #fafafa;
+    --background-tertiary: #f0f0f0;
+    --foreground: rgba(0, 0, 0, 0.88);
+    --surface: #ffffff;
+    --surface-secondary: #fafafa;
+    --surface-tertiary: #f5f5f5;
+    --muted: rgba(0, 0, 0, 0.45);
+    --default: #f5f5f5;
+    --default-hover: #e8e8e8;
+    --border: #d9d9d9;
+    --separator: #f0f0f0;
+    --link: #1677ff;
+
+    /* 表单控件：antd 控件面（白底 + 1px 边框），对齐 antd Input/Select 观感 */
+    --field-background: #ffffff;
+    --field-hover: #ffffff;
+    --field-foreground: rgba(0, 0, 0, 0.88);
+    --field-placeholder: rgba(0, 0, 0, 0.25);
+    --field-border: #d9d9d9;
+    --field-border-hover: #4096ff;
+    --field-border-focus: #1677ff;
+    --field-focus: rgba(22, 119, 255, 0.1);
+
+    /* 圆角：对齐 web-frame --radius-lg（8px，antd borderRadiusLG） */
+    --radius: 0.5rem;
+
+    color-scheme: light;
+}

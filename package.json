@@ -18,6 +18,9 @@
     },
     "dependencies": {
         "@ant-design/icons": "^6.1.0",
+        "@heroui/react": "^3.2.9",
+        "@heroui/styles": "^3.2.9",
+        "@internationalized/date": "^3.12.4",
         "@simonwep/pickr": "^1.10.2",
         "@tailwindcss/vite": "^4.3.3",
         "@tiptap/extension-image": "3.35.0",
@@ -36,6 +39,8 @@
         "nprogress": "^0.2.0",
         "qs": "^6.17.1",
         "react": "^19.2.0",
+        "react-aria": "^3.54.0",
+        "react-aria-components": "^1.23.0",
         "react-dom": "^19.2.0",
         "react-router": "^7.9.0",
         "tailwindcss": "^4.3.3",
